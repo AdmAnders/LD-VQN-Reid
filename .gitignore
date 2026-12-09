@@ -2,10 +2,10 @@ __pycache__/
 *.pyc
 *.pth
 *.pt
-data/
-outputs/
-results/
-quick_check/
+/data/
+/outputs/
+/results/
+/quick_check/
 .ipynb_checkpoints/
 .DS_Store
 # caption files are distributed by the authors on request
