@@ -2,7 +2,7 @@
 
 The recipes of the paper live in ``configs/<dataset>.yml`` (on top of ``configs/base.yml``).
 ``get_config`` returns them as one flat dictionary; any key can be overridden from the command
-line with ``--opts key=value`` (e.g. ``--opts epochs=60 amp=bf16``).
+line with ``--opts key=value`` (e.g. ``--opts epochs=120 amp=bf16``).
 """
 import ast
 import os
@@ -49,7 +49,7 @@ def load_yaml(dataset_or_path):
 
 
 def parse_opts(opts):
-    """['epochs=60', 'rerank=(20,6,0.3)'] -> {'epochs': 60, 'rerank': (20, 6, 0.3)}"""
+    """['epochs=120', 'rerank=(20,6,0.3)'] -> {'epochs': 120, 'rerank': (20, 6, 0.3)}"""
     out = {}
     for o in opts or []:
         k, _, v = o.partition("=")
