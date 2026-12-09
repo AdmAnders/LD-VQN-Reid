@@ -129,11 +129,11 @@ Open [**LD-VQN_Test**](https://colab.research.google.com/github/AdmAnders/LD-VQN
 set `DATASET` and run all cells. The notebook reports **mAP and Rank-1/5/10 with and without k-reciprocal re-ranking**
 for every test set and saves them to `MyDrive/LD-VQN/results/results_<dataset>_<weights>.json`.
 
-| Dataset | Test sets | Protocol | Re-ranking (k1, k2, λ) |
-|---|---|---|---|
-| T2I-VeRi-776 | query / test | `image_query` vs. `image_test` | 20, 6, 0.3 |
-| T2I-VehicleID | 800 / 1600 / 2400 | every (image, caption) row of the list is a query against all rows | 20, 6, 0.3 |
-| T2I-VeRi-Wild | 3000 / 5000 / 10000 | official query / gallery lists | 30, 10, 0.3 |
+| Dataset | Test sets | Protocol |
+|---|---|---|
+| T2I-VeRi-776 | query / test | `image_query` vs. `image_test` | 
+| T2I-VehicleID | 800 / 1600 / 2400 | every (image, caption) row of the list is a query against all rows | 
+| T2I-VeRi-Wild | 3000 / 5000 / 10000 | official query / gallery lists |
 
 The same command outside the notebook:
 
