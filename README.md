@@ -231,9 +231,6 @@ LD-VQN-Reid/
 
 ## Reproducibility notes
 
-- **Captions are used at test time.** Every query and gallery image is encoded together with its own caption.
-- **Disjoint splits.** Training and test identities must not overlap. `tools/train.py` and `tools/check_setup.py`
-  verify this for every test set and refuse to train on a split that contains test images or vehicles.
 - **Evaluation protocol.** Features are L2-normalised; only the entry with the *same file name* as the query is removed
   from its ranking. This is the protocol used for all numbers in the paper.
 - **Model selection.** As in the paper, the model is evaluated on the test set every 5 epochs and the checkpoint with the
@@ -242,10 +239,6 @@ LD-VQN-Reid/
   (VeRi-Wild test-5000 / 10000), where it would not fit into Colab RAM.
 - **Precision and batch size.** The paper used fp32 and the batch sizes above. `--amp bf16` or a smaller batch fit on
   smaller GPUs, but results can then differ from the paper.
-- **Pinned versions.** `requirements.txt` pins transformers, tokenizers, sentencepiece and protobuf; PyTorch is the one
-  pre-installed on Colab. Checkpoints written with transformers 4.x and 5.x load alike.
-- **Seeding.** Runs are seeded (`--seed`, default 42). GPU kernels are not fully deterministic, so a retrained model
-  matches the paper within normal run-to-run variance rather than bit for bit.
 
 ## Citation
 
