@@ -1,0 +1,38 @@
+# VeRi-Wild-T2I recipe (paper model: VLM_veriwild.ipynb, 4 latent component nodes)
+_BASE_: base.yml
+DATASET: veriwild
+
+MODEL:
+  num_components: 4
+  text_trainable_from: 9
+
+SOLVER:
+  batch_size: 64                   # images per batch = 16 identities x 4 images
+  accum: 4                         # gradient accumulation steps (effective batch 256)
+  epochs: 120
+  scheduler: onecycle              # stepped once per optimizer step
+  onecycle_max_lr: [3.0e-6, 1.0e-4]   # pretrained / new parameters
+  onecycle_pct: 0.1
+  step_on_last_batch: false
+
+INPUT:
+  augment: strong                  # Resize 380 + crop, ColorJitter, RandomAffine, RandomErasing
+
+LOSS:
+  losses: ce_circle_tri            # cross-entropy + Circle + XBM triplet (+ orthogonal)
+  tri_weight: 0.5
+  circle_m: 0.25
+  circle_gamma: 16
+  normalize_metric_feat: true
+
+TEST:
+  protocol: query_gallery          # official test_{size}_query / test_{size}_gallery lists
+  rerank: [30, 10, 0.3]
+  eval_batch: 64
+  eval_set: 3000
+  test_sets: [3000, 5000, 10000]
+
+CAPTIONS:
+  train: train_list.txt
+  query: test_{size}_query.txt
+  gallery: test_{size}_gallery.txt

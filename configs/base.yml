@@ -1,0 +1,30 @@
+# Settings shared by all datasets (LD-VQN, Ergin & Keceli, Neurocomputing 2027).
+# Dataset recipes in veri776.yml / vehicleid.yml / veriwild.yml override these values.
+
+MODEL:
+  clip_backbone: openai/clip-vit-large-patch14-336
+  text_backbone: microsoft/deberta-v3-base
+  img_size: 336
+  max_token_len: 128
+  clip_layers: [5, 11, 17, 23]     # Multi-Level Adapter anchor layers
+  q_layers: 4                      # stacked D-TCR blocks
+  num_heads: 8
+  vision_trainable_from: 18        # CLIP ViT-L/14 layers 18-23 + post-LayerNorm are fine-tuned
+
+SOLVER:
+  lr_pretrained: 1.0e-6            # CLIP + DeBERTa
+  lr_new: 1.0e-4                   # MLA, D-TCR, projection, BN, classifier
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  num_instances: 4                 # K images per identity in a P x K batch
+
+LOSS:
+  label_smoothing: 0.1
+  triplet_margin: 0.3
+  xbm_size: 5000
+  xbm_start_epoch: 5               # XBM negatives once the 0-based epoch index is > 5
+  ortho_weight: 0.1                # orthogonal disentanglement loss
+
+TEST:
+  eval_every: 5                    # evaluate on the test set every N epochs, keep the best mAP
+  max_rerank: 45000                # skip k-reciprocal re-ranking above this many query+gallery images (RAM)

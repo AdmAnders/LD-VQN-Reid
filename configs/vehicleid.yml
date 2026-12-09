@@ -1,0 +1,33 @@
+# VehicleID-T2I recipe (paper model: VLM_vehicleid.ipynb, 16 latent component nodes)
+_BASE_: base.yml
+DATASET: vehicleid
+
+MODEL:
+  num_components: 16
+  text_trainable_from: 9           # DeBERTa layers 9-11 are fine-tuned
+
+SOLVER:
+  batch_size: 64                   # images per batch = 16 identities x 4 images
+  accum: 4                         # gradient accumulation steps (effective batch 256)
+  epochs: 120
+  scheduler: cosine
+  step_on_last_batch: true
+
+INPUT:
+  augment: basic
+
+LOSS:
+  losses: ce_tri
+  tri_weight: 1.0
+  normalize_metric_feat: true       # triplet loss + XBM on L2-normalised features (keeps the loss bounded)
+
+TEST:
+  protocol: all_vs_all             # every image of a test list is a query against the whole list
+  rerank: [20, 6, 0.3]
+  eval_batch: 64
+  eval_set: 800
+  test_sets: [800, 1600, 2400]
+
+CAPTIONS:
+  train: train_list_captions.txt
+  test: test_list_{size}_captions.txt

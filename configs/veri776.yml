@@ -1,0 +1,34 @@
+# VeRi-776-T2I recipe (paper model: VLM.ipynb, 16 latent component nodes)
+_BASE_: base.yml
+DATASET: veri776
+
+MODEL:
+  num_components: 16
+  text_trainable_from: null        # null = the whole DeBERTa is fine-tuned
+
+SOLVER:
+  batch_size: 32                   # images per batch = 8 identities x 4 images
+  accum: 4                         # gradient accumulation steps (effective batch 128)
+  epochs: 120
+  scheduler: cosine
+  step_on_last_batch: true
+
+INPUT:
+  augment: basic
+
+LOSS:
+  losses: ce_tri                   # cross-entropy + XBM batch-hard triplet (+ orthogonal)
+  tri_weight: 1.0
+  normalize_metric_feat: false
+
+TEST:
+  protocol: query_gallery          # image_query vs. image_test
+  rerank: [20, 6, 0.3]             # k1, k2, lambda
+  eval_batch: 32
+  eval_set: default                # test set used during training
+  test_sets: [default]
+
+CAPTIONS:
+  train: image_train.jsonl
+  query: image_query.jsonl
+  gallery: image_test.jsonl
