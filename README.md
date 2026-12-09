@@ -159,18 +159,6 @@ set `DATASET` and run the cells: setup check → optional 20-iteration pipeline 
   (`train_log.jsonl`), so a growing loss can be traced to its term.
 - Training stops before the first iteration if the training split shares an image or an identity with any test set.
 
-Recipes ([`configs/`](configs)):
-
-| | VeRi-776 | VehicleID | VeRi-Wild |
-|---|---|---|---|
-| Latent component nodes | 16 | 16 | 4 |
-| Batch × accumulation | 32 (8 ids × 4) × 4 | 64 (16 ids × 4) × 4 | 64 (16 ids × 4) × 4 |
-| Epochs | 120 | 120 | 120 |
-| Fine-tuned DeBERTa layers | all | 9–11 | 9–11 |
-| Losses | CE + XBM triplet + orth. | CE + XBM triplet + orth. | CE + Circle + XBM triplet + orth. |
-| Triplet / XBM features | raw | L2-normalised | L2-normalised |
-| LR schedule | cosine | cosine | OneCycle |
-
 Shared: CLIP ViT-L/14 @ 336 px (layers 18–23 fine-tuned), DeBERTa-v3-base, MLA on CLIP layers 5/11/17/23,
 4 D-TCR blocks, GeM + BNNeck, AdamW (1e-6 backbones / 1e-4 new layers), label smoothing 0.1, triplet margin 0.3,
 XBM memory 5000, orthogonal loss weight 0.1, fp32. Any value can be overridden with `--opts key=value`.
