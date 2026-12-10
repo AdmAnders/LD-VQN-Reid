@@ -26,7 +26,7 @@ vehicle re-ID benchmarks.
 
 - **Multimodal benchmark:** T2I-VeRi-776, T2I-VehicleID and T2I-VeRi-Wild add dense descriptions of overall shape and
   instance-level details (decals, grille geometry, roof items, ...) to the three benchmarks.
-- **Multi-Level Adapter (MLA):** fuses intermediate CLIP ViT-L/14 layers (5, 11, 17, 23), so early texture cues are
+- **Multi-Level Adapter (MLA):** fuses intermediate CLIP ViT-L/14 layers, so early texture cues are
   kept next to high-level semantics.
 - **Dynamic Text-Conditioned Routing (D-TCR):** the caption predicts the adjacency between latent component nodes;
   the nodes attend to image regions and route the visual evidence back to the text tokens.
@@ -160,20 +160,6 @@ set `DATASET` and run the cells: setup check → optional 20-iteration pipeline 
 - CE, triplet, Circle and orthogonal losses and the feature norm are logged separately for every epoch
   (`train_log.jsonl`), so a growing loss can be traced to its term.
 - Training stops before the first iteration if the training split shares an image or an identity with any test set.
-
-Shared: CLIP ViT-L/14 @ 336 px (layers 18–23 fine-tuned), DeBERTa-v3-base, 4 D-TCR blocks, GeM + BNNeck,
-AdamW (1e-6 backbones / 1e-4 new layers), label smoothing 0.1, triplet margin 0.3, XBM memory 5000,
-orthogonal loss weight 0.1. Any value can be overridden with `--opts key=value`.
-
-| | VeRi-776 | VehicleID | VeRi-Wild |
-|---|---|---|---|
-| Latent nodes / MLA CLIP layers | 16 / 5, 11, 17, 23 | 8 / 5, 11, 17, 23, 24 | 4 / 5, 11, 17, 23 |
-| D-TCR | v1 | v2 (residual FFN, grounded-node orthogonality) | v1 |
-| Batch × accumulation | 32 × 4 | 32 × 8 | 64 × 4 |
-| Precision | fp32 | bf16 (evaluation fp32) | fp32 |
-| Reported model | best mAP | last epoch | best mAP |
-
-More detail (outputs, options, smaller GPUs): [`docs/TRAINING.md`](docs/TRAINING.md).
 
 ## Visualization
 
