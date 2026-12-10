@@ -11,35 +11,6 @@ python tools/train.py --dataset veri776 \
     --out_dir /content/drive/MyDrive/LD-VQN/outputs/veri776
 ```
 
-## Recipes
-
-The recipes are the ones behind the reported models and are stored in `configs/`:
-
-| | `configs/veri776.yml` | `configs/vehicleid.yml` | `configs/veriwild.yml` |
-|---|---|---|---|
-| Latent component nodes | 16 | 8 | 4 |
-| MLA CLIP layers | 5, 11, 17, 23 | 5, 11, 17, 23, 24 | 5, 11, 17, 23 |
-| D-TCR block | v1 | v2 (ReLU, residual FFN with a 4th LayerNorm, orthogonality on the caption-grounded nodes) | v1 |
-| Batch | 32 images (8 ids × 4) | 32 images (8 ids × 4) | 64 images (16 ids × 4) |
-| Gradient accumulation | 4 (effective 128) | 8 (effective 256) | 4 (effective 256) |
-| Epochs | 120 | 120 | 120 |
-| Fine-tuned DeBERTa layers | all | 9–11 | 9–11 |
-| Losses | CE + XBM triplet + orthogonal | CE + XBM triplet + orthogonal | CE + Circle + 0.5 × XBM triplet + orthogonal |
-| Triplet / XBM features | raw GeM features | raw GeM features | L2-normalised |
-| Orthogonal loss | ‖NNᵀ − I‖_F on the learned nodes | ‖NNᵀ − I‖²_F on the grounded nodes, batch mean, fp32 | ‖NNᵀ − I‖_F on the learned nodes |
-| Precision | fp32 | bf16 autocast (evaluation in fp32) | fp32 |
-| Evaluation | every 5 epochs, query/test | every 5 epochs, test-800, all-vs-all | every 5 epochs, test-3000 |
-| Final model | best mAP (`best_model.pth`) | last epoch (`model_final.pth`) | best mAP (`best_model.pth`) |
-| LR schedule | cosine (per epoch) | cosine (per epoch) | OneCycle (per optimizer step), max lr 3e-6 / 1e-4 |
-| Augmentation | resize 350 + random crop, flip | resize 350 + random crop, flip | resize 380 + random crop, flip, colour jitter, affine, random erasing |
-| Re-ranking (k1, k2, λ) | 20, 6, 0.3 | 20, 6, 0.3 | 30, 10, 0.3 |
-
-Shared settings (`configs/base.yml`): CLIP ViT-L/14 @ 336 px with layers 18–23 and the final LayerNorm fine-tuned,
-DeBERTa-v3-base (128 tokens), Multi-Level Adapter (CLIP layers per recipe), 4 D-TCR blocks with 8 heads,
-GeM pooling + BNNeck, AdamW (lr 1e-6 for the backbones, 1e-4 for the new layers, weight decay 1e-4),
-gradient clipping 1.0, label smoothing 0.1, triplet margin 0.3, XBM memory 5000 (used from epoch 7),
-orthogonal loss weight 0.1. TF32 is disabled for training and evaluation.
-
 ## Outputs
 
 `--out_dir` (on Drive in the notebook) receives
@@ -82,13 +53,6 @@ infinite.
 Before training, `tools/train.py` checks every test set of the dataset against the training split and stops if
 they share an image or an identity. Use the official split lists of VeRi-776, VehicleID and VERI-Wild; a training list
 that contains test vehicles makes every test number meaningless. `tools/check_setup.py --train` runs the same check.
-
-## Model selection
-
-The model is evaluated on the test set every 5 epochs (VeRi-776: query/test, VehicleID: test-800,
-VeRi-Wild: test-3000). For VeRi-776 and VeRi-Wild the checkpoint with the highest mAP is kept as `best_model.pth`
-(`select_best: true`). For VehicleID nothing is selected (`select_best: false`): the evaluations are only logged and
-the reported model is the one after the last epoch, `model_final.pth`.
 
 ## Options
 
