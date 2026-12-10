@@ -12,13 +12,8 @@ from .ld_vqn import LDVQN
 # ---------------------------------------------------------------- checkpoints
 def read_state_dict(path):
     state = torch.load(path, map_location="cpu", weights_only=False)
-    for key in ("model_state_dict", "model", "state_dict"):          # training checkpoints of other scripts
-        if isinstance(state, dict) and isinstance(state.get(key), dict):
-            state = state[key]
-            break
-    for prefix in ("module.", "_orig_mod."):                          # DataParallel / torch.compile
-        if state and all(k.startswith(prefix) for k in state):
-            state = {k[len(prefix):]: v for k, v in state.items()}
+    if isinstance(state, dict) and "model_state_dict" in state:
+        state = state["model_state_dict"]
     return state
 
 
