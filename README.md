@@ -151,17 +151,27 @@ More detail (protocol, memory, run times): [`docs/EVALUATION.md`](docs/EVALUATIO
 Open [**LD-VQN_Train**](https://colab.research.google.com/github/AdmAnders/LD-VQN-Reid/blob/main/notebooks/LD-VQN_Train.ipynb),
 set `DATASET` and run the cells: setup check → optional 20-iteration pipeline test → full training.
 
-- Checkpoints go to `MyDrive/LD-VQN/outputs/<dataset>/` after every epoch. If the Colab session ends, open the notebook
-  again and run all cells: training **resumes** from `last_checkpoint.pth` (model, optimizer, scheduler, XBM memory, RNG).
-- Every 5 epochs the model is evaluated on the test set and the best one is saved as `best_model.pth`, which the test
-  notebook accepts as `WEIGHTS`.
+- Checkpoints go to `MyDrive/LD-VQN/outputs/<dataset>/` after every epoch (VehicleID: also every 100 optimizer
+  updates). If the Colab session ends, open the notebook again and run all cells: training **resumes** from
+  `last_checkpoint.pth` (model, optimizer, scheduler, XBM memory, RNG, position inside the epoch).
+- Every 5 epochs the model is evaluated on the test set. VeRi-776 / VeRi-Wild keep the best one as `best_model.pth`;
+  VehicleID only logs the evaluations and uses the last epoch, `model_final.pth`. Both files are accepted by the
+  test notebook as `WEIGHTS`.
 - CE, triplet, Circle and orthogonal losses and the feature norm are logged separately for every epoch
   (`train_log.jsonl`), so a growing loss can be traced to its term.
 - Training stops before the first iteration if the training split shares an image or an identity with any test set.
 
-Shared: CLIP ViT-L/14 @ 336 px (layers 18–23 fine-tuned), DeBERTa-v3-base, MLA on CLIP layers 5/11/17/23,
-4 D-TCR blocks, GeM + BNNeck, AdamW (1e-6 backbones / 1e-4 new layers), label smoothing 0.1, triplet margin 0.3,
-XBM memory 5000, orthogonal loss weight 0.1, fp32. Any value can be overridden with `--opts key=value`.
+Shared: CLIP ViT-L/14 @ 336 px (layers 18–23 fine-tuned), DeBERTa-v3-base, 4 D-TCR blocks, GeM + BNNeck,
+AdamW (1e-6 backbones / 1e-4 new layers), label smoothing 0.1, triplet margin 0.3, XBM memory 5000,
+orthogonal loss weight 0.1. Any value can be overridden with `--opts key=value`.
+
+| | VeRi-776 | VehicleID | VeRi-Wild |
+|---|---|---|---|
+| Latent nodes / MLA CLIP layers | 16 / 5, 11, 17, 23 | 8 / 5, 11, 17, 23, 24 | 4 / 5, 11, 17, 23 |
+| D-TCR | v1 | v2 (residual FFN, grounded-node orthogonality) | v1 |
+| Batch × accumulation | 32 × 4 | 32 × 8 | 64 × 4 |
+| Precision | fp32 | bf16 (evaluation fp32) | fp32 |
+| Reported model | best mAP | last epoch | best mAP |
 
 More detail (outputs, options, smaller GPUs): [`docs/TRAINING.md`](docs/TRAINING.md).
 
@@ -212,7 +222,8 @@ LD-VQN-Reid/
 │   └── evaluation/
 │       ├── features.py             # feature extraction
 │       ├── metrics.py              # mAP / CMC
-│       └── reranking.py            # k-reciprocal re-ranking
+│       ├── reranking.py            # k-reciprocal re-ranking
+│       └── reranking_sparse.py     # one-graph sparse re-ranking (VehicleID all-vs-all)
 ├── tools/
 │   ├── train.py                    # training (called by LD-VQN_Train)
 │   ├── test.py                     # evaluation (called by LD-VQN_Test)
@@ -233,12 +244,15 @@ LD-VQN-Reid/
 
 - **Evaluation protocol.** Features are L2-normalised; only the entry with the *same file name* as the query is removed
   from its ranking. This is the protocol used for all numbers in the paper.
-- **Model selection.** As in the paper, the model is evaluated on the test set every 5 epochs and the checkpoint with the
-  highest mAP is kept.
+- **Model selection.** The model is evaluated on the test set every 5 epochs. VeRi-776 and VeRi-Wild keep the
+  checkpoint with the highest mAP; VehicleID reports the model after the last epoch.
+- **VehicleID split.** `tools/check_setup.py` compares `train_list.txt` and `test_list_{800,1600,2400}.txt` with the
+  SHA-256 of the official lists and checks the caption counts (test-800: 6 493 images / 11 725 caption rows,
+  test-1600: 13 377 / 18 610, test-2400: 19 777 / 25 010; training: 113 346 images, 13 164 identities, one caption each).
 - **Re-ranking memory.** k-reciprocal re-ranking is skipped automatically when query + gallery exceeds 45 000 images
   (VeRi-Wild test-5000 / 10000), where it would not fit into Colab RAM.
-- **Precision and batch size.** The paper used fp32 and the batch sizes above. `--amp bf16` or a smaller batch fit on
-  smaller GPUs, but results can then differ from the paper.
+- **Precision and batch size.** The precision and batch sizes are part of each recipe (table above). Changing them
+  (`--amp`, `--batch_size`) fits smaller GPUs, but results can then differ from the paper.
 
 ## Citation
 

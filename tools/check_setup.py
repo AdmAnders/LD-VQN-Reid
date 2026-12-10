@@ -5,6 +5,7 @@ python tools/check_setup.py --dataset veri776 --data_dir /content/data/veri776 \
     [--weights "/content/drive/MyDrive/LD-VQN/weights/ldvqn_veri776.pth"]
 """
 import argparse
+import hashlib
 import os
 import sys
 
@@ -14,7 +15,25 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ldvqn.config import get_config                                          # noqa: E402
 from ldvqn.data import build_split, locate_dataset, split_overlap, test_sets                  # noqa: E402
 
-OK, FAIL = "[ OK ]", "[FAIL]"
+OK, FAIL, WARN = "[ OK ]", "[FAIL]", "[WARN]"
+
+# Official VehicleID split lists (train_test_split/*.txt of the PKU release), SHA-256
+VEHICLEID_SPLIT_SHA256 = {
+    "train_list.txt": "0414663cae515607295a5a28857677c414c3bb4cbaf90194ec7afd319ca5b793",
+    "test_list_800.txt": "578be82fc7d4c9564702a8ace57672fedcebf56fd8b9ba97204797bc396ad97c",
+    "test_list_1600.txt": "9cbba4e74891eff43127b2235b1d9762dba642b1497bdd60019a551582336a1a",
+    "test_list_2400.txt": "bd5f4c09bab8725ec941208b4d79bbf7ea85438305f7d862182468649bb00d2c",
+}
+# VehicleID-T2I: (images, caption rows) per list
+VEHICLEID_COUNTS = {"train": (113346, 113346), 800: (6493, 11725), 1600: (13377, 18610), 2400: (19777, 25010)}
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
 
 
 def main():
@@ -39,6 +58,25 @@ def main():
         print(f"{FAIL} dataset: {e}")
         return 1
 
+    if a.dataset == "vehicleid":                         # the official split lists, byte for byte
+        for name, digest in VEHICLEID_SPLIT_SHA256.items():
+            p = os.path.join(loc["split_dir"], name)
+            if not os.path.isfile(p):
+                print(f"{FAIL} {name} not found in {loc['split_dir']}"); errors += 1
+            elif sha256(p) != digest:
+                print(f"{WARN} {name} differs from the official VehicleID list (the train/test check below decides)")
+            else:
+                print(f"{OK} {name} is the official VehicleID list")
+
+    def counts(name, key, rows):
+        nonlocal errors
+        if a.dataset != "vehicleid" or key not in VEHICLEID_COUNTS:
+            return
+        exp = VEHICLEID_COUNTS[key]
+        got = (len({r["filename"] for r in rows}), len(rows))
+        print(f"{OK if got == exp else FAIL} {name}: {got[0]} images / {got[1]} caption rows (expected {exp[0]} / {exp[1]})")
+        errors += got != exp
+
     missing = [n.format(size=s) for n in cfg["caption_files"].values() for s in cfg["test_sets"]
                if not os.path.isfile(os.path.join(a.caption_dir, n.format(size=s)))]
     if not a.train:
@@ -60,6 +98,7 @@ def main():
         try:
             train_rows = build_split(a.dataset, a.caption_dir, loc, "train")
             check("train", train_rows)
+            counts("train captions", "train", train_rows)
         except Exception as e:                                          # noqa: BLE001
             print(f"{FAIL} train: {e}"); errors += 1
     for s in cfg["test_sets"]:
@@ -67,6 +106,7 @@ def main():
             for name, (q, g) in test_sets(a.dataset, a.caption_dir, loc, [s]).items():
                 if q is g:
                     check(f"{name} (all-vs-all)", q)
+                    counts(f"{name} captions", s, q)
                 else:
                     check(f"{name} query", q)
                     check(f"{name} gallery", g)

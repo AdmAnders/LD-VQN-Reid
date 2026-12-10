@@ -36,7 +36,8 @@ class LDVQN(nn.Module):
         self.proj = nn.Linear(self.deberta.config.hidden_size, self.v_dim)
         self.ml_adapter = MultiLevelAdapter(self.v_dim, cfg["clip_layers"])
         self.fusion_module = nn.ModuleList([
-            DynamicTextConditionedRouting(self.v_dim, cfg["num_heads"], cfg["num_components"])
+            DynamicTextConditionedRouting(self.v_dim, cfg["num_heads"], cfg["num_components"],
+                                          cfg.get("dtcr_version", 1))
             for _ in range(cfg["q_layers"])])
         self.gem = GeM()
         self.bn = nn.BatchNorm1d(self.v_dim)

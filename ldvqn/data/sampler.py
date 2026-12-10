@@ -47,3 +47,31 @@ class RandomIdentitySampler(torch.utils.data.sampler.Sampler):
 
     def __len__(self):
         return self.length
+
+
+def epoch_batches(labels, batch_size, num_instances, seed):
+    """P x K batches of one epoch, fully determined by `seed` (seed + epoch), so that training can resume in
+    the middle of an epoch at an exact batch offset. Same policy as RandomIdentitySampler."""
+    if batch_size < num_instances or batch_size % num_instances:
+        raise ValueError(f"batch_size ({batch_size}) must be a multiple of num_instances ({num_instances})")
+    rng = random.Random(seed)
+    by_id = defaultdict(list)
+    for i, pid in enumerate(labels):
+        by_id[pid].append(i)
+    K, P = num_instances, batch_size // num_instances
+    groups = {}
+    for pid in sorted(by_id):
+        idx = list(by_id[pid])
+        if len(idx) < K:
+            idx = rng.choices(idx, k=K)
+        rng.shuffle(idx)
+        groups[pid] = [idx[j:j + K] for j in range(0, len(idx) - K + 1, K)]
+    active, batches = sorted(groups), []
+    while len(active) >= P:
+        batch = []
+        for pid in rng.sample(active, P):
+            batch += groups[pid].pop()
+            if not groups[pid]:
+                active.remove(pid)
+        batches.append(batch)
+    return batches

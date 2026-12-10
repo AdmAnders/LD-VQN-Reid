@@ -1,30 +1,38 @@
-# VehicleID-T2I recipe (paper model: VLM_vehicleid.ipynb, 16 latent component nodes)
+# VehicleID-T2I recipe = the VehicleID training code (VLM_vehicleid, "paper_eq8_grounded_ortho_m8_mla5")
 _BASE_: base.yml
 DATASET: vehicleid
 
 MODEL:
-  num_components: 16
+  num_components: 8                # latent component nodes
+  clip_layers: [5, 11, 17, 23, 24] # Multi-Level Adapter: 4 intermediate layers + the last CLIP layer
+  dtcr_version: 2                  # ReLU, FFN with residual + LayerNorm, grounded nodes for the orthogonal loss
   text_trainable_from: 9           # DeBERTa layers 9-11 are fine-tuned
 
 SOLVER:
-  batch_size: 64                   # images per batch = 16 identities x 4 images
-  accum: 4                         # gradient accumulation steps (effective batch 256)
+  batch_size: 32                   # images per batch = 8 identities x 4 images
+  accum: 8                         # gradient accumulation steps (effective batch 256)
   epochs: 120
-  scheduler: cosine
-  step_on_last_batch: true
+  scheduler: cosine                # stepped once per epoch
+  step_on_last_batch: true         # the last partial accumulation group is averaged over its own size
+  amp: bf16                        # bf16 autocast for training; evaluation in fp32
+  checkpoint_every_updates: 100    # resumable inside an epoch (Colab sessions)
 
 INPUT:
-  augment: basic
+  augment: basic                   # Resize 350 + RandomCrop 336 + flip
 
 LOSS:
-  losses: ce_tri
+  losses: ce_tri                   # CE (label smoothing 0.1) + XBM batch-hard triplet + 0.1 x orthogonal
   tri_weight: 1.0
-  normalize_metric_feat: true       # triplet loss + XBM on L2-normalised features (keeps the loss bounded)
+  normalize_metric_feat: false     # triplet / XBM on the GeM features
+  ortho_mode: fro_sq
 
 TEST:
-  protocol: all_vs_all             # every image of a test list is a query against the whole list
+  protocol: all_vs_all             # every (image, caption) row is a query against all rows of the test list,
+                                   # one re-ranking graph node per row; only the query image itself is excluded
   rerank: [20, 6, 0.3]
-  eval_batch: 64
+  eval_batch: 16
+  eval_every: 5
+  select_best: false               # the reported model is the last epoch (model_final.pth)
   eval_set: 800
   test_sets: [800, 1600, 2400]
 

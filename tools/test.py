@@ -5,10 +5,11 @@ python tools/test.py --dataset vehicleid --data_dir /content/data/vehicleid \
     --weights "/content/drive/MyDrive/LD-VQN/weights/ldvqn_vehicleid.pth" \
     --out_dir "/content/drive/MyDrive/LD-VQN/results"
 
-Protocols: VeRi-776 query vs. gallery; VehicleID test-800/1600/2400, every test image is a
-query against the whole test list; VeRi-Wild test-3000/5000/10000 official query/gallery lists.
-In all cases only the query image itself is removed from its ranking. Results are reported
-with and without k-reciprocal re-ranking (re-ranking is skipped when it does not fit in RAM).
+Protocols: VeRi-776 query vs. gallery; VehicleID test-800/1600/2400, every (image, caption) row
+is a query against all rows of the test list (one re-ranking graph node per row); VeRi-Wild
+test-3000/5000/10000 official query/gallery lists. In all cases only the query image itself is
+removed from its ranking. Features are computed in fp32. Results are reported with and without
+k-reciprocal re-ranking (for query/gallery protocols it is skipped when it does not fit in RAM).
 """
 import argparse
 import json
@@ -21,7 +22,7 @@ from torch.utils.data import DataLoader
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ldvqn.config import get_config                                  # noqa: E402
 from ldvqn.data import ImageCaptionDataset, build_transforms, locate_dataset, test_sets   # noqa: E402
-from ldvqn.evaluation import evaluate_features, extract_features, format_result  # noqa: E402
+from ldvqn.evaluation import evaluate_all_vs_all, evaluate_features, extract_features, format_result  # noqa: E402
 from ldvqn.models import load_model_from_checkpoint                                # noqa: E402
 
 
@@ -42,6 +43,8 @@ def main():
     a = ap.parse_args()
     cfg = get_config(a.config or a.dataset, a.opts, max_rerank=a.max_rerank, img_size=a.img_size)
     from transformers import DebertaV2Tokenizer
+    torch.backends.cuda.matmul.allow_tf32 = False      # fp32 distances identical across runs
+    torch.backends.cudnn.allow_tf32 = False
     device = "cuda" if torch.cuda.is_available() else "cpu"
     os.makedirs(a.out_dir, exist_ok=True)
 
@@ -67,14 +70,19 @@ def main():
     feats = extract_features(model, loader, device)
     index = {k: i for i, k in enumerate(uniq)}
 
-    results = {"weights": a.weights, "dataset": a.dataset, "rerank": cfg["rerank"], "tests": {}}
+    results = {"weights": a.weights, "dataset": a.dataset, "protocol": cfg["eval_protocol"], "rerank": cfg["rerank"],
+               "tests": {}}
     for name, (q, g) in sets.items():
         qi = [index[(r["filename"], r["caption"])] for r in q]
-        gi = [index[(r["filename"], r["caption"])] for r in g]
-        results["tests"][name] = evaluate_features(
-            feats[qi], feats[gi], [r["id"] for r in q], [r["id"] for r in g],
-            [r["filename"] for r in q], [r["filename"] for r in g],
-            rerank=cfg["rerank"], max_rerank=cfg["max_rerank"])
+        if q is g:                                            # all-vs-all (VehicleID)
+            results["tests"][name] = evaluate_all_vs_all(feats[qi], [r["id"] for r in q], [r["filename"] for r in q],
+                                                         rerank=cfg["rerank"])
+        else:
+            gi = [index[(r["filename"], r["caption"])] for r in g]
+            results["tests"][name] = evaluate_features(
+                feats[qi], feats[gi], [r["id"] for r in q], [r["id"] for r in g],
+                [r["filename"] for r in q], [r["filename"] for r in g],
+                rerank=cfg["rerank"], max_rerank=cfg["max_rerank"])
         print(format_result(name, results["tests"][name]), flush=True)
 
     print("\n================ RESULTS ================")

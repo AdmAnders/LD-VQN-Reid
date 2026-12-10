@@ -10,6 +10,7 @@ MODEL:
   q_layers: 4                      # stacked D-TCR blocks
   num_heads: 8
   vision_trainable_from: 18        # CLIP ViT-L/14 layers 18-23 + post-LayerNorm are fine-tuned
+  dtcr_version: 1                  # D-TCR block variant (see ldvqn/models/d_tcr.py)
 
 SOLVER:
   lr_pretrained: 1.0e-6            # CLIP + DeBERTa
@@ -17,6 +18,8 @@ SOLVER:
   weight_decay: 1.0e-4
   grad_clip: 1.0
   num_instances: 4                 # K images per identity in a P x K batch
+  amp: "off"                       # training precision: off = fp32 | bf16 (evaluation is always fp32)
+  checkpoint_every_updates: 0      # >0: also checkpoint every N optimiser updates inside an epoch
 
 LOSS:
   label_smoothing: 0.1
@@ -24,7 +27,9 @@ LOSS:
   xbm_size: 5000
   xbm_start_epoch: 5               # XBM negatives once the 0-based epoch index is > 5
   ortho_weight: 0.1                # orthogonal disentanglement loss
+  ortho_mode: fro                  # fro: ||NN^T - I||_F on the learned nodes | fro_sq: squared, on the grounded nodes
 
 TEST:
-  eval_every: 5                    # evaluate on the test set every N epochs, keep the best mAP
+  eval_every: 5                    # evaluate on the test set every N epochs (eval_log.jsonl)
+  select_best: true                # keep best_model.pth by re-ranked test mAP (model_final.pth is always written)
   max_rerank: 45000                # skip k-reciprocal re-ranking above this many query+gallery images (RAM)

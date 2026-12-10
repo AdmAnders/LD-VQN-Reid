@@ -23,7 +23,10 @@ The protocol is the one used for all numbers in the paper:
 - Features are the L2-normalised BNNeck outputs; the distance is the squared Euclidean distance.
 - **VeRi-776:** `image_query` against `image_test`.
 - **VehicleID (test-800 / 1600 / 2400):** every (image, caption) row of the test list is a query against all rows
-  ("pair veri_all"); images with two captions appear twice.
+  ("pair veri_all"); images with two captions appear twice, and all rows of the query image are removed from its
+  ranking. Re-ranking builds **one k-reciprocal graph with one node per row** (sparse, so test-2400 fits in Colab RAM),
+  on distances (2 − 2·cos)² normalised by their row maximum. mAP and Rank-k are averaged over the queries that have at
+  least one true match left. Features are extracted in fp32 with TF32 off.
 - **VeRi-Wild (test-3000 / 5000 / 10000):** the official `test_<size>_query` / `test_<size>_gallery` lists.
 - In all cases only the entry with the **same file name** as the query is removed from its ranking.
 - mAP and CMC Rank-1/5/10 are reported **with and without k-reciprocal re-ranking**
