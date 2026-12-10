@@ -17,6 +17,7 @@ def _accumulate(distmat, q_p, g_p, q_n, g_n, st):
             cmc_t = matches.cumsum()
             cmc_t[cmc_t > 1] = 1
             st["cmc"][:len(cmc_t)] += cmc_t
+            st["cmc"][len(cmc_t):] += 1                         # gallery shorter than k: match already found
             pos = np.where(matches == 1)[0]
             st["mAP"] += np.mean([(j + 1) / (pos[j] + 1) for j in range(len(pos))])
 

@@ -56,6 +56,7 @@ The code is designed to run on **Google Colab**. There are two notebooks; each l
 | Notebook | What it does | Open |
 |---|---|---|
 | [`LD-VQN_Train.ipynb`](notebooks/LD-VQN_Train.ipynb) | Trains LD-VQN with the paper's recipe; checkpoints on Drive, resumes automatically | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/AdmAnders/LD-VQN-Reid/blob/main/notebooks/LD-VQN_Train.ipynb) |
+| [`LD-VQN_Protocols.ipynb`](notebooks/LD-VQN_Protocols.ipynb) | VehicleID: one checkpoint (also `last_checkpoint.pth` of a running training) under `veri_all` / `gallery1` protocols and several re-ranking settings | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/AdmAnders/LD-VQN-Reid/blob/main/notebooks/LD-VQN_Protocols.ipynb) |
 | [`LD-VQN_Test.ipynb`](notebooks/LD-VQN_Test.ipynb) | Evaluates the pretrained weights (or your own), draws attention maps and t-SNE | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/AdmAnders/LD-VQN-Reid/blob/main/notebooks/LD-VQN_Test.ipynb) |
 
 1. Put the dataset archive, the T2I captions and (for testing) the weights on your Google Drive as shown in
@@ -144,6 +145,11 @@ python tools/test.py --dataset veri776 --data_dir /content/data/veri776 \
     --out_dir /content/drive/MyDrive/LD-VQN/results
 ```
 
+For VehicleID, [`tools/eval_protocols.py`](tools/eval_protocols.py) (notebook `LD-VQN_Protocols`) evaluates one
+checkpoint under further protocols: `veri_all` and the classic `gallery1` (one random image per identity in the
+gallery, mean ± std over 10 trials), per caption row or per image, with any list of re-ranking settings. Features are
+cached, so other settings only redo the ranking.
+
 More detail (protocol, memory, run times): [`docs/EVALUATION.md`](docs/EVALUATION.md).
 
 ## Training
@@ -181,7 +187,8 @@ python tools/tsne_visualization.py --dataset veri776 --data_dir <data> --caption
 LD-VQN-Reid/
 ├── notebooks/
 │   ├── LD-VQN_Train.ipynb          # Colab: training (A100)
-│   └── LD-VQN_Test.ipynb           # Colab: evaluation + visualization (A100)
+│   ├── LD-VQN_Test.ipynb           # Colab: evaluation + visualization (A100)
+│   └── LD-VQN_Protocols.ipynb      # Colab: VehicleID under several protocols
 ├── configs/
 │   ├── base.yml                    # settings shared by all datasets
 │   ├── veri776.yml                 # VeRi-776 recipe
@@ -213,6 +220,7 @@ LD-VQN-Reid/
 ├── tools/
 │   ├── train.py                    # training (called by LD-VQN_Train)
 │   ├── test.py                     # evaluation (called by LD-VQN_Test)
+│   ├── eval_protocols.py           # VehicleID: veri_all / gallery1 protocols, re-ranking settings
 │   ├── check_setup.py              # checks images, captions and weights
 │   ├── visualize_attention.py      # D-TCR attention maps
 │   └── tsne_visualization.py       # t-SNE of the embeddings
